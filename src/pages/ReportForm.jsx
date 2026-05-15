@@ -7,22 +7,44 @@ function ReportForm() {
     age: "",
     phone: "",
     location: "",
-    severity: "mild"
+    severity: "mild",
+    lat: null,
+    lng: null
   })
   const [submitted, setSubmitted] = useState(false)
+  const [locating, setLocating] = useState(false)
 
-  const handleSubmit = async() => {
+  const detectLocation = () => {
+    setLocating(true)
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setFormData({
+          ...formData,
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+          location:`${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}`
+        })
+        
+        setLocating(false)
+        alert("📍 Location detected! You can also type your area name above.")
+      },
+      () => {
+        setLocating(false)
+        alert("Could not detect location. Please type it manually.")
+      }
+    )
+  }
+
+  const handleSubmit = async () => {
     if (!formData.name || !formData.phone || !formData.location) {
       alert("Please fill all required fields!")
       return
     }
-    try{
-      await axios.post("http://localhost:5000/api/incidents",formData)
+    try {
+      await axios.post("http://localhost:5000/api/incidents", formData)
       setSubmitted(true)
-    }
-    catch(error)
-    {
-      alert("Something went wrong.Please try again!")
+    } catch (error) {
+      alert("Something went wrong. Please try again!")
     }
   }
 
@@ -83,11 +105,22 @@ function ReportForm() {
             <label className="font-medium text-gray-700">Location *</label>
             <input
               type="text"
-              placeholder="Enter your current location"
+              placeholder="Enter your area name e.g. Sector 14, Sonipat"
               className="w-full border border-gray-300 rounded-lg px-4 py-2 mt-1 focus:outline-none focus:border-red-400"
               value={formData.location}
               onChange={(e) => setFormData({...formData, location: e.target.value})}
             />
+            <button
+              onClick={detectLocation}
+              className="mt-2 text-sm text-red-600 font-medium hover:underline"
+            >
+              {locating ? "Detecting..." : "📍 Auto-detect my location"}
+            </button>
+            {formData.lat && (
+              <p className="text-xs text-green-600 mt-1">
+                ✅ GPS coordinates captured ({formData.lat.toFixed(4)}, {formData.lng.toFixed(4)})
+              </p>
+            )}
           </div>
 
           <div>
